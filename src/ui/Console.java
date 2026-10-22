@@ -33,6 +33,9 @@ public class Console {
             service.addFriendship(4L, 5L);
             System.out.println("Prietenii adaugate cu succes.");
 
+            service.removeUser(1L);
+
+
             //Afisare toti utilizatorii
             System.out.println("\nLista utilizatori:");
             for (User u : service.getAllUsers()) {
