@@ -65,6 +65,28 @@ public class SocialNetworkService {
         friendshipRepository.save(friendship);
     }
 
+
+    public void addFriendshipByName(String firstName1, String lastName1, String firstName2, String lastName2) {
+        Long id1 = null;
+        Long id2 = null;
+
+
+        for (User u : userRepository.findAll()) {
+            if (u.getFirstName().equals(firstName1) && u.getLastName().equals(lastName1)) {
+                id1 = u.getId();
+            }
+            if (u.getFirstName().equals(firstName2) && u.getLastName().equals(lastName2)) {
+                id2 = u.getId();
+            }
+        }
+
+        if (id1 == null || id2 == null) {
+            throw new ValidationException("Unul sau ambii utilizatori nu au fost gasiti dupa nume!");
+        }
+
+        addFriendship(id1, id2);
+    }
+
     public void removeFriendship(Long id1, Long id2) {
         Long idMin = Math.min(id1, id2);
         Long idMax = Math.max(id1, id2);
