@@ -10,7 +10,17 @@ import ui.Console;
 
 public class Main {
     public static void main(String[] args) {
-        Validator<User> userValidator = new UserValidator();
+        // Validatori bazați pe clase concrete
+        Validator<User> baseUserValidator = new UserValidator();
+
+        // Regula nouă de validare scrisă ca expresie Lambda și compusă cu andThen
+        Validator<User> customLengthRule = u -> {
+            if (u.getFirstName().length() < 2 || u.getLastName().length() < 2) {
+                throw new domain.exceptions.ValidationException("Numele si prenumele trebuie sa aiba cel putin 2 caractere!");
+            }
+        };
+
+        Validator<User> userValidator = baseUserValidator.andThen(customLengthRule);
         Validator<Friendship> friendshipValidator = new FriendshipValidator();
 
         RepositoryFactory factory = new RepositoryFactory();

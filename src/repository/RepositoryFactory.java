@@ -7,35 +7,40 @@ import domain.validators.Validator;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Properties;
+import java.util.function.Function;
 
 public class RepositoryFactory {
     private Properties properties;
     private RepositoryType type;
 
+    private final Map<RepositoryType, Function<Validator<User>, Repository<Long, User>>> userRepoMap = new EnumMap<>(RepositoryType.class);
+    private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Long, Friendship>>> friendshipRepoMap = new EnumMap<>(RepositoryType.class);
+
     public RepositoryFactory() {
         properties = new Properties();
+        loadProperties();
+        initFactoryMaps();
+    }
 
-        // Verificam toate caile posibile, inclusiv cu subfolderul retea_socializare
+    private void loadProperties() {
         File f1 = new File("retea_socializare/src/resources/config.properties");
         File f2 = new File("src/resources/config.properties");
         File f3 = new File("src/main/resources/config.properties");
 
-        File configFile = null;
-        if (f1.exists()) configFile = f1;
-        else if (f2.exists()) configFile = f2;
-        else if (f3.exists()) configFile = f3;
+        File configFile = f1.exists() ? f1 : (f2.exists() ? f2 : (f3.exists() ? f3 : null));
 
         try {
             if (configFile == null) {
-                throw new RuntimeException("Nu gasesc config.properties! Am cautat la: " + f1.getAbsolutePath());
+                throw new RuntimeException("Nu gasesc config.properties!");
             }
-
             try (InputStream is = new FileInputStream(configFile)) {
                 properties.load(is);
                 String typeStr = properties.getProperty("repository.type");
                 if (typeStr == null) {
-                    throw new RuntimeException("Proprietatea repository.type lipseste din fisier!");
+                    throw new RuntimeException("Proprietatea repository.type lipseste!");
                 }
                 this.type = RepositoryType.valueOf(typeStr.toUpperCase().trim());
             }
@@ -44,33 +49,27 @@ public class RepositoryFactory {
         }
     }
 
+    private void initFactoryMaps() {
+        // Map-uri cu Supplier/Funct fara switch
+        // Referință la constructor: InMemoryRepository::new
+        userRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);
+        userRepoMap.put(RepositoryType.FILE, v -> new UtilizatorFileRepository(v, properties.getProperty("file.utilizatori")));
+        userRepoMap.put(RepositoryType.DATABASE, v -> new UtilizatorDbRepository(v, properties.getProperty("db.url"), properties.getProperty("db.user"), properties.getProperty("db.password")));
+
+        friendshipRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);
+        friendshipRepoMap.put(RepositoryType.FILE, v -> new PrietenieFileRepository(v, properties.getProperty("file.prietenii")));
+        friendshipRepoMap.put(RepositoryType.DATABASE, v -> new PrietenieDbRepository(v, properties.getProperty("db.url"), properties.getProperty("db.user"), properties.getProperty("db.password")));
+    }
+
     public Repository<Long, User> createUtilizatorRepository(Validator<User> validator) {
-        switch (type) {
-            case MEMORY:
-                return new InMemoryRepository<>(validator);
-            case FILE:
-                String file = properties.getProperty("file.utilizatori");
-                if (file == null) throw new RuntimeException("Calea file.utilizatori lipseste!");
-                return new UtilizatorFileRepository(validator, file);
-            case DATABASE:
-                return new UtilizatorDbRepository(validator, properties.getProperty("db.url"), properties.getProperty("db.user"), properties.getProperty("db.password"));
-            default:
-                throw new RuntimeException("Tip de repository necunoscut!");
-        }
+        return userRepoMap.getOrDefault(type, v -> {
+            throw new RuntimeException("Tip de repository necunoscut!");
+        }).apply(validator);
     }
 
     public Repository<Long, Friendship> createPrietenieRepository(Validator<Friendship> validator) {
-        switch (type) {
-            case MEMORY:
-                return new InMemoryRepository<>(validator);
-            case FILE:
-                String file = properties.getProperty("file.prietenii");
-                if (file == null) throw new RuntimeException("Calea file.prietenii lipseste!");
-                return new PrietenieFileRepository(validator, file);
-            case DATABASE:
-                return new PrietenieDbRepository(validator, properties.getProperty("db.url"), properties.getProperty("db.user"), properties.getProperty("db.password"));
-            default:
-                throw new RuntimeException("Tip de repository necunoscut!");
-        }
+        return friendshipRepoMap.getOrDefault(type, v -> {
+            throw new RuntimeException("Tip de repository necunoscut!");
+        }).apply(validator);
     }
 }

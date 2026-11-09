@@ -2,35 +2,36 @@ package repository;
 
 import domain.Friendship;
 import domain.validators.Validator;
+import java.util.Optional;
 
 public class PrietenieDbRepository implements Repository<Long, Friendship> {
 
     public PrietenieDbRepository(Validator<Friendship> validator, String url, String user, String password) {
-        // Constructor schelet pregătit pentru conectarea JDBC la baza de date[cite: 9]
+        // Constructor schelet
     }
 
     @Override
-    public Friendship findOne(Long id) {
-        throw new UnsupportedOperationException("Persistenta in baza de date nu este inca implementata.");
+    public Optional<Friendship> findOne(Long id) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public Iterable<Friendship> findAll() {
-        throw new UnsupportedOperationException("Persistenta in baza de date nu este inca implementata.");
+        throw new UnsupportedOperationException();
     }
 
     @Override
-    public Friendship save(Friendship entity) {
-        throw new UnsupportedOperationException("Persistenta in baza de date nu este inca implementata.");
+    public Optional<Friendship> save(Friendship entity) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
-    public Friendship delete(Long id) {
-        throw new UnsupportedOperationException("Persistenta in baza de date nu este inca implementata.");
+    public Optional<Friendship> delete(Long id) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
-    public Friendship update(Friendship entity) {
-        throw new UnsupportedOperationException("Persistenta in baza de date nu este inca implementata.");
+    public Optional<Friendship> update(Friendship entity) {
+        throw new UnsupportedOperationException();
     }
 }

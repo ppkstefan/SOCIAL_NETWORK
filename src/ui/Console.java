@@ -137,15 +137,11 @@ public class Console {
 
     private void handlePrintUsers() {
         System.out.println("\n--- Lista Utilizatori ---");
-        for (User u : service.getAllUsers()) {
-            System.out.println(u);
-        }
+        service.getAllUsers().forEach(System.out::println);
     }
 
     private void handlePrintFriendships() {
         System.out.println("\n--- Lista Prietenii ---");
-        for (Friendship f : service.getAllFriendships()) {
-            System.out.println(f);
-        }
+        service.getAllFriendships().forEach(System.out::println);
     }
 }

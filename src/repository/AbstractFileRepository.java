@@ -3,7 +3,15 @@ package repository;
 import domain.Entity;
 import domain.validators.Validator;
 import domain.exceptions.ValidationException;
-import java.io.*;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.StreamSupport;
 
 public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends InMemoryRepository<ID, E> {
     private String fileName;
@@ -18,63 +26,70 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
     protected abstract String createEntityAsString(E entity);
 
     private void loadData() {
-        File file = new File(fileName);
-        if (!file.exists()) return;
+        Path path = Paths.get(fileName);
+        if (!Files.exists(path)) {
+            return;
+        }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            String line;
-            int lineNumber = 0;
-            while ((line = reader.readLine()) != null) {
-                lineNumber++;
-                try {
-                    E entity = extractEntity(line);
-                    super.save(entity);
-                } catch (ValidationException | IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
-                    System.err.println("Linie corupta la randul " + lineNumber + " in " + fileName + ": " + e.getMessage());
+        try {
+            List<String> lines = Files.readAllLines(path);
+            // Numerotarea și parcurgerea liniilor cu IntStream
+            IntStream.range(0, lines.size()).forEach(i -> {
+                String line = lines.get(i).trim();
+                if (!line.isEmpty()) {
+                    try {
+                        E entity = extractEntity(line);
+                        super.save(entity);
+                    } catch (ValidationException | IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+                        System.err.println("Linie corupta ignorata la randul " + (i + 1) + " in " + fileName + ": " + e.getMessage());
+                    }
                 }
-            }
+            });
         } catch (IOException e) {
-            throw new RepositoryException("Eroare citire fisier: " + fileName, e);
+            throw new RepositoryException("Eroare la citirea fisierului " + fileName, e);
         }
     }
 
     private void writeToFile() {
-
-        File file = new File(fileName);
-        File parentDir = file.getParentFile();
-        if (parentDir != null && !parentDir.exists()) {
-            parentDir.mkdirs();
-        }
-
-
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-            for (E entity : super.findAll()) {
-                writer.write(createEntityAsString(entity));
-                writer.newLine();
+        Path path = Paths.get(fileName);
+        try {
+            Path parent = path.getParent();
+            if (parent != null && !Files.exists(parent)) {
+                Files.createDirectories(parent);
             }
+            List<String> lines = StreamSupport.stream(super.findAll().spliterator(), false)
+                    .map(this::createEntityAsString)
+                    .toList();
+            Files.write(path, lines);
         } catch (IOException e) {
-            throw new RepositoryException("Eroare scriere fisier: " + fileName, e);
+            throw new RepositoryException("Eroare la scrierea fisierului " + fileName, e);
         }
     }
 
     @Override
-    public E save(E entity) throws ValidationException {
-        E result = super.save(entity);
-        if (result == null) writeToFile();
+    public Optional<E> save(E entity) throws ValidationException {
+        Optional<E> result = super.save(entity);
+        if (result.isEmpty()) {
+            writeToFile();
+        }
         return result;
     }
 
     @Override
-    public E delete(ID id) {
-        E result = super.delete(id);
-        if (result != null) writeToFile();
+    public Optional<E> delete(ID id) {
+        Optional<E> result = super.delete(id);
+        if (result.isPresent()) {
+            writeToFile();
+        }
         return result;
     }
 
     @Override
-    public E update(E entity) throws ValidationException {
-        E result = super.update(entity);
-        if (result == null) writeToFile();
+    public Optional<E> update(E entity) throws ValidationException {
+        Optional<E> result = super.update(entity);
+        if (result.isEmpty()) {
+            writeToFile();
+        }
         return result;
     }
 }
