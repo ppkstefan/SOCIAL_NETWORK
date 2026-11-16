@@ -32,27 +32,22 @@ public class SocialNetworkService {
         return userRepository.findOne(id);
     }
 
-    public void addUser(String firstName, String lastName) {
-        Long maxId = StreamSupport.stream(userRepository.findAll().spliterator(), false)
-                .map(User::getId)
-                .max(Long::compareTo)
-                .orElse(0L);
-
+    public User addUser(String firstName, String lastName) {
         User user = new User(firstName, lastName);
-        user.setId(maxId + 1);
         userRepository.save(user);
+        return user;
     }
 
     public void removeUser(Long id) {
         userRepository.findOne(id).orElseThrow(() -> new ValidationException("Utilizatorul nu exista!"));
 
-        // Căutarea și ștergerea prieteniilor asociate prin Stream API[cite: 10]
-        List<Long> friendshipIdsToDelete = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+
+        StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                 .filter(f -> f.getIdUser1().equals(id) || f.getIdUser2().equals(id))
                 .map(Friendship::getId)
-                .toList();
+                .filter(Objects::nonNull)
+                .forEach(friendshipRepository::delete);
 
-        friendshipIdsToDelete.forEach(friendshipRepository::delete);
         userRepository.delete(id);
     }
 
@@ -90,7 +85,6 @@ public class SocialNetworkService {
         friendshipRepository.delete(f.getId());
     }
 
-    // --- ALGORITMI PE GRAFURI FĂRĂ BUCLE CLASICE
 
     private Map<Long, List<Long>> getAdjacencyList() {
         Map<Long, List<Long>> adj = StreamSupport.stream(userRepository.findAll().spliterator(), false)

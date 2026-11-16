@@ -74,11 +74,9 @@ public class Console {
                         System.out.println("Optiune invalida! Va rugam incercati din nou.");
                 }
             } catch (ValidationException | IllegalArgumentException e) {
-                // Aici prindem erorile de logica (ex: "Prietenia exista deja", "Nume invalid")
-                System.out.println("Eroare de validare: " + e.getMessage());
-            } catch (Exception e) {
-                // Aici prindem erorile neasteptate (ex: format de numar gresit)
-                System.out.println("Eroare sistem: " + e.getMessage());
+                System.out.println("Error:  " + e.getMessage());
+            } catch (repository.RepositoryException e) {
+                System.out.println("Error / database: " + e.getMessage());
             }
         }
     }
@@ -89,8 +87,8 @@ public class Console {
         System.out.print("Introduceti numele de familie: ");
         String lastName = scanner.nextLine();
 
-        service.addUser(firstName, lastName);
-        System.out.println("Utilizator adaugat cu succes!");
+        User savedUser = service.addUser(firstName, lastName);
+        System.out.println("Utilizator adaugat cu succes! ID generat: " + savedUser.getId());
     }
 
     private void handleRemoveUser() {
