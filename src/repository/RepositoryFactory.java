@@ -3,6 +3,11 @@ package repository;
 import domain.Friendship;
 import domain.User;
 import domain.validators.Validator;
+import repository.db.PrietenieDbRepository;
+import repository.db.UtilizatorDbRepository;
+import repository.file.PrietenieFileRepository;
+import repository.file.UtilizatorFileRepository;
+import repository.memory.InMemoryRepository;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -71,5 +76,9 @@ public class RepositoryFactory {
         return friendshipRepoMap.getOrDefault(type, v -> {
             throw new RuntimeException("Tip de repository necunoscut!");
         }).apply(validator);
+    }
+    public int getPageSize() {
+        String pageSizeStr = properties.getProperty("page.size", "3");
+        return Integer.parseInt(pageSizeStr.trim());
     }
 }

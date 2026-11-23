@@ -1,8 +1,10 @@
-package repository;
+package repository.memory;
 
 import domain.Entity;
 import domain.validators.Validator;
 import domain.exceptions.ValidationException;
+import repository.Repository;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

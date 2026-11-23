@@ -1,7 +1,8 @@
-package repository;
+package repository.file;
 
 import domain.Friendship;
 import domain.validators.Validator;
+
 import java.time.LocalDateTime;
 
 public class PrietenieFileRepository extends AbstractFileRepository<Long, Friendship> {

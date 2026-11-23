@@ -1,15 +1,19 @@
-package repository;
+package repository.db;
 
 import domain.User;
 import domain.exceptions.ValidationException;
 import domain.validators.Validator;
+import repository.PagingRepository;
+import repository.RepositoryException;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class UtilizatorDbRepository implements Repository<Long, User> {
+public class UtilizatorDbRepository implements PagingRepository<Long, User> {
     private final Validator<User> validator;
     private final String url;
     private final String username;
@@ -55,7 +59,6 @@ public class UtilizatorDbRepository implements Repository<Long, User> {
         }
         return Optional.empty();
     }
-
     /**
      * Retrieves all users from the database.
      *
@@ -75,9 +78,51 @@ public class UtilizatorDbRepository implements Repository<Long, User> {
                 users.add(user);
             }
         } catch (SQLException e) {
-            throw new RepositoryException("Erro reading all the users " + e.getMessage(), e);
+            throw new RepositoryException("Error reading all the users " + e.getMessage(), e);
         }
         return users;
+    }
+
+    /**
+     * Retrieves a paginated list of users ordered by ID.
+     *
+     * @param pageable the pagination information (pageNumber and pageSize)
+     * @return a Page containing the users on the requested page and the total user count
+     * @throws RepositoryException if a database access error occurs
+     */
+    @Override
+    public Page<User> findAllOnPage(Pageable pageable) {
+        List<User> users = new ArrayList<>();
+        int totalCount = 0;
+
+        String countSql = "SELECT COUNT(*) AS total FROM users";
+        String selectSql = "SELECT id, first_name, last_name FROM users ORDER BY id LIMIT ? OFFSET ?";
+
+        try (Connection connection = getConnection()) {
+            try (PreparedStatement countPs = connection.prepareStatement(countSql);
+                 ResultSet countRs = countPs.executeQuery()) {
+                if (countRs.next()) {
+                    totalCount = countRs.getInt("total");
+                }
+            }
+
+            try (PreparedStatement selectPs = connection.prepareStatement(selectSql)) {
+                selectPs.setInt(1, pageable.getPageSize());
+                selectPs.setInt(2, pageable.getPageNumber() * pageable.getPageSize());
+
+                try (ResultSet rs = selectPs.executeQuery()) {
+                    while (rs.next()) {
+                        User user = new User(rs.getString("first_name"), rs.getString("last_name"));
+                        user.setId(rs.getLong("id"));
+                        users.add(user);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Database error while fetching paginated users: " + e.getMessage(), e);
+        }
+
+        return new Page<>(users, totalCount);
     }
 
     /**

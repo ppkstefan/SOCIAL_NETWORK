@@ -7,6 +7,8 @@ import repository.Repository;
 import repository.RepositoryFactory;
 import service.SocialNetworkService;
 import ui.Console;
+import util.paging.Page;
+import util.paging.Pageable;
 
 public class Main {
     public static void main(String[] args) {
@@ -27,7 +29,7 @@ public class Main {
         Repository<Long, Friendship> friendshipRepository = factory.createPrietenieRepository(friendshipValidator);
 
         SocialNetworkService service = new SocialNetworkService(userRepository, friendshipRepository);
-        Console console = new Console(service);
+        Console console = new Console(service, factory.getPageSize());
         console.run();
     }
 }

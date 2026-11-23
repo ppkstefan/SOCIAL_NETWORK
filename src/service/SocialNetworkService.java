@@ -4,6 +4,10 @@ import domain.Friendship;
 import domain.User;
 import domain.exceptions.ValidationException;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
+import repository.db.PrietenieDbRepository;
+import repository.PagingRepository;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -134,5 +138,65 @@ public class SocialNetworkService {
         adj.getOrDefault(node, Collections.emptyList()).stream()
                 .filter(neighbor -> !visited.contains(neighbor))
                 .forEach(neighbor -> dfs(neighbor, adj, visited, component));
+    }
+
+
+    /**
+     * Validates pagination parameters.
+     *
+     * @param pageable the pagination parameters to validate
+     * @throws IllegalArgumentException if pageNumber < 0 or pageSize <= 0
+     */
+    private void validatePageable(Pageable pageable) {
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0) {
+            throw new IllegalArgumentException("Invalid pagination parameters: pageNumber must be >= 0 and pageSize > 0.");
+        }
+    }
+
+    /**
+     * Retrieves a page of users from the database repository.
+     *
+     * @param pageable the pagination parameters
+     * @return a Page of users, or an empty page if the requested page exceeds available data
+     * @throws IllegalArgumentException      if pagination parameters are invalid
+     * @throws UnsupportedOperationException if the configured repository does not support pagination
+     */
+    public Page<User> getUsersOnPage(Pageable pageable) {
+        validatePageable(pageable);
+        if (!(userRepository instanceof PagingRepository<?, ?>)) {
+            throw new UnsupportedOperationException("Pagination is only supported for DATABASE repository type!");
+        }
+        @SuppressWarnings("unchecked")
+        PagingRepository<Long, User> pagingRepo = (PagingRepository<Long, User>) userRepository;
+
+        Page<User> page = pagingRepo.findAllOnPage(pageable);
+        if ((long) pageable.getPageNumber() * pageable.getPageSize() >= page.getTotalNumberOfElements()) {
+            return new Page<>(Collections.emptyList(), page.getTotalNumberOfElements());
+        }
+        return page;
+    }
+
+    /**
+     * Retrieves a page of friends for a specific user from the database repository.
+     *
+     * @param userId   the ID of the user
+     * @param pageable the pagination parameters
+     * @return a Page of friends, or an empty page if the requested page exceeds available data
+     * @throws IllegalArgumentException      if pagination parameters are invalid or userId is null
+     * @throws ValidationException           if the user does not exist
+     * @throws UnsupportedOperationException if the configured repository does not support pagination
+     */
+    public Page<User> getFriendsOnPage(Long userId, Pageable pageable) {
+        validatePageable(pageable);
+        userRepository.findOne(userId).orElseThrow(() -> new ValidationException("User does not exist!"));
+
+        if (!(friendshipRepository instanceof PrietenieDbRepository dbFriendshipRepo)) {
+            throw new UnsupportedOperationException("Paginated friends query is only supported for DATABASE repository type!");
+        }
+        Page<User> page = dbFriendshipRepo.findFriendsOnPage(userId, pageable);
+        if ((long) pageable.getPageNumber() * pageable.getPageSize() >= page.getTotalNumberOfElements()) {
+            return new Page<>(Collections.emptyList(), page.getTotalNumberOfElements());
+        }
+        return page;
     }
 }
