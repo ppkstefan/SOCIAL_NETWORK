@@ -1,7 +1,7 @@
 unnamed package
-domain
-domain.exceptions
-domain.validators
-repository
-service
-ui
+java.domain
+java.domain.exceptions
+java.domain.validators
+java.domain.repository
+java.domain.service
+java.domain.ui
